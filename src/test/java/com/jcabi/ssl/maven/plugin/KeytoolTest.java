@@ -9,6 +9,8 @@ import java.io.File;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.security.KeyStore;
+import java.util.Locale;
 import org.apache.commons.io.FileUtils;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.Matchers;
@@ -40,6 +42,29 @@ final class KeytoolTest {
             keytool.list(),
             Matchers.containsString("Alias name:")
         );
+    }
+
+    /**
+     * Keytool follows the locale of the Maven JVM rather than the environment.
+     * @param temp Temporary directory
+     * @throws Exception If something is wrong
+     */
+    @Test
+    void generatesKeystoreWithGermanLocale(@TempDir final Path temp) throws Exception {
+        final Locale original = Locale.getDefault();
+        final File file = temp.resolve("german.jks").toFile();
+        final String password = "some-password";
+        try {
+            Locale.setDefault(Locale.GERMANY);
+            new Keytool(file, password).genkey();
+            MatcherAssert.assertThat(
+                "alias missing from the generated keystore",
+                KeyStore.getInstance(file, password.toCharArray()).containsAlias("localhost"),
+                Matchers.is(true)
+            );
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     /**
