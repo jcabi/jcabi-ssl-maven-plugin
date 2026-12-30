@@ -103,19 +103,21 @@ public final class KeygenMojo extends AbstractMojo {
             Logger.info(this, "execution skipped because of 'skip' option");
             return;
         }
-        try {
-            if (this.truststore == null) {
-                this.truststore = new Cacerts(this.cacerts);
+        synchronized (KeygenMojo.class) {
+            try {
+                if (this.truststore == null) {
+                    this.truststore = new Cacerts(this.cacerts);
+                }
+                if (!this.store.isActive()) {
+                    this.store.activate(this.keystore);
+                    this.truststore.imprt();
+                }
+            } catch (final IOException ex) {
+                throw new IllegalStateException(ex);
             }
-            if (!this.store.isActive()) {
-                this.store.activate(this.keystore);
-                this.truststore.imprt();
-            }
-        } catch (final IOException ex) {
-            throw new IllegalStateException(ex);
+            this.store.populate(this.project.getProperties());
+            this.truststore.populate(this.project.getProperties());
         }
-        this.store.populate(this.project.getProperties());
-        this.truststore.populate(this.project.getProperties());
         Logger.info(this, "Keystore is active: %s", this.store);
     }
 }
