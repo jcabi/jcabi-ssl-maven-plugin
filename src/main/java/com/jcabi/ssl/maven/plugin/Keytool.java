@@ -105,8 +105,10 @@ final class Keytool {
      */
     @Loggable(Loggable.DEBUG)
     void genkey() throws IOException {
+        final Locale locale = Locale.getDefault();
         final Process proc = Keytool.utf(
             this.proc(
+                locale,
                 "-genkeypair",
                 "-alias",
                 Keytool.LOCALHOST,
@@ -131,7 +133,7 @@ final class Keytool {
             writer.print(Keytool.appendNewLine("San Francisco"));
             writer.print(Keytool.appendNewLine("California"));
             writer.print(Keytool.appendNewLine("US"));
-            writer.print(Keytool.appendNewLine(Keytool.localeDependentYes()));
+            writer.print(Keytool.appendNewLine(new Yes(locale).translate()));
         }
         try (VerboseProcess verbose = new VerboseProcess(proc, Level.FINE, Level.FINE)) {
             verbose.stdout();
@@ -188,10 +190,6 @@ final class Keytool {
         return String.format("%s%s", text, Keytool.NEWLINE);
     }
 
-    private static String localeDependentYes() {
-        return new Yes(Locale.getDefault()).translate();
-    }
-
     private static String keytool() {
         return String.format(
             "%s/bin/keytool",
@@ -199,9 +197,11 @@ final class Keytool {
         );
     }
 
-    private ProcessBuilder proc(final String... args) {
-        final List<String> cmds = new ArrayList<>(args.length + 1);
+    private ProcessBuilder proc(final Locale locale, final String... args) {
+        final List<String> cmds = new ArrayList<>(args.length + 3);
         cmds.add(Keytool.keytool());
+        cmds.add(String.format("-J-Duser.language=%s", locale.getLanguage()));
+        cmds.add(String.format("-J-Duser.country=%s", locale.getCountry()));
         cmds.addAll(Arrays.asList(args));
         cmds.add("-storetype");
         cmds.add("jks");
